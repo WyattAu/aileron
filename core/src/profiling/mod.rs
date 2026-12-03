@@ -82,13 +82,15 @@ impl Profiler {
         FrameStats {
             count: durations.len(),
             min_ms: durations.first().copied().unwrap_or(0.0),
-            p50_ms: durations.get(durations.len() / 2).copied().unwrap_or(0.0),
-            p95_ms: durations
-                .get((durations.len() as f64 * 0.95) as usize)
+            // Percentiles via algo-stream nearest-rank: ceil(q*n) rank over the
+            // sorted-ascending durations. None (empty) keeps the old 0.0 default.
+            p50_ms: algo_stream::nearest_rank_fraction(&durations, 0.50)
                 .copied()
                 .unwrap_or(0.0),
-            p99_ms: durations
-                .get((durations.len() as f64 * 0.99) as usize)
+            p95_ms: algo_stream::nearest_rank_fraction(&durations, 0.95)
+                .copied()
+                .unwrap_or(0.0),
+            p99_ms: algo_stream::nearest_rank_fraction(&durations, 0.99)
                 .copied()
                 .unwrap_or(0.0),
             max_ms: durations.last().copied().unwrap_or(0.0),
@@ -301,8 +303,10 @@ impl InputLatencyTracker {
         }
         let mut sorted: Vec<f64> = self.samples.iter().copied().collect();
         sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-        let idx = ((sorted.len() as f64) * 0.99) as usize;
-        sorted[idx.min(sorted.len() - 1)]
+        // nearest-rank: ceil(q*n) rank (algo-stream contract)
+        algo_stream::nearest_rank_fraction(&sorted, 0.99)
+            .copied()
+            .unwrap_or(0.0)
     }
 
     /// Get the number of recorded samples.
