@@ -27,4 +27,12 @@ ignore = [
     "RUSTSEC-2026-0386",
     "RUSTSEC-2026-0441",
     "RUSTSEC-2026-0459",
+    # RUSTSEC-2026-0620 (curve25519-dalek AVX-512 scalar mult): pulled
+    # only via age 0.11.2 -> x25519-dalek 2.0.1, which the advisory
+    # explicitly clears (x-only multiplication unaffected). Toolchain is
+    # pinned stable (rust-toolchain.toml), so 4.x runtime AVX-512
+    # selection cannot happen. Reachability analysis:
+    # engineering-standards docs/dalek-0620-reachability.md.
+    # Owner: WyattAu estate ops. Expiry: 2027-03-04.
+    "RUSTSEC-2026-0620",
 ]
