@@ -36,6 +36,12 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v6
 
+      - name: Add llms.txt and robots.txt
+        run: |
+          printf '%s\n' "# Aileron" "" "> A keyboard-driven web environment for developers with native tiling. Part of the WyattAu estate." \
+            "## Docs" "" "- [Aileron site](https://aileron.wyattau.com/)" "- [Source](https://github.com/WyattAu/aileron)" \
+            "- [Wyatt's Notes hub](https://wyattsnotes.wyattau.com/)" "- [Estate tools](https://tools.wyattau.com/)" > docs/llms.txt
+          printf '%s\n' "User-agent: *" "Allow: /" > docs/robots.txt
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
