@@ -43,11 +43,13 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install SSH key and verify AUR host fingerprints
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
         run: |
           mkdir -p ~/.ssh
           touch ~/.ssh/aur
           chmod 600 ~/.ssh/aur
-          echo "${{ secrets.AUR_SSH_PRIVATE_KEY }}" > ~/.ssh/aur
+          echo "${AUR_SSH_PRIVATE_KEY}" > ~/.ssh/aur
 
           # Fetch AUR host keys and verify against known fingerprints
           ssh-keyscan -t ed25519,ecdsa-sha2-nistp256,rsa aur.archlinux.org 2>/dev/null > ~/.ssh/known_hosts
