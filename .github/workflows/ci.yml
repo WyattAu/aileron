@@ -114,16 +114,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Cache Cargo artifacts
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target/
-          key: build-macos-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            build-macos-
-
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
       # headed + agent + engine are linux-only by design (gtk/webkit
       # hard deps; engine's OffscreenWebView API is linux-gated);
       # check the cross-platform crates instead of the workspace.
@@ -158,16 +149,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Cache Cargo artifacts
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target/
-          key: build-windows-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            build-windows-
-
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
       # headed + agent + engine are linux-only by design (gtk/webkit
       # hard deps; engine's OffscreenWebView API is linux-gated);
       # check the cross-platform crates instead of the workspace.
@@ -209,16 +191,7 @@ jobs:
           targets: ${{ matrix.target }}
 
       - name: Cache Cargo artifacts
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target/
-          key: cross-${{ matrix.target }}-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            cross-${{ matrix.target }}-
-
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
       - name: Check compilation
         # headed + agent are linux-only (gtk/webkit); cross-platform crates only.
         run: cargo check -p aileron-shared -p aileron-core -p aileron-chrome --target ${{ matrix.target }}
@@ -238,16 +211,7 @@ jobs:
           components: clippy
 
       - name: Cache Cargo artifacts
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target/
-          key: wasm-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            wasm-${{ runner.os }}-
-
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
       - name: Check chrome crate (WASM)
         run: cargo check -p aileron-chrome --target wasm32-unknown-unknown
 
@@ -288,18 +252,9 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Cache Cargo artifacts
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target/
-          key: bench-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            bench-${{ runner.os }}-
-
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
       - name: Cache criterion baselines
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target/criterion
           key: criterion-baselines-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
