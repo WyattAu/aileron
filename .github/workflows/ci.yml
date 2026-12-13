@@ -41,17 +41,12 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
+      # CI-CORE C4: Swatinem/rust-cache keys on toolchain+lockfile+workflow
+      # and prunes old entries; the hand-rolled actions/cache key did not.
       - name: Cache Cargo artifacts
-        uses: actions/cache@v6
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin
-            target/
-          key: test-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            test-${{ runner.os }}-
+          cache-targets: true
 
       - name: Check compilation
         run: cargo check
@@ -59,11 +54,10 @@ jobs:
       - name: Clippy (zero warnings)
         run: cargo clippy --all-targets -- -D warnings
 
-      - name: Run library tests
-        run: AILERON_TESTING=1 xvfb-run -a cargo test --lib -- --test-threads=4
-
-      - name: Run integration tests
-        run: AILERON_TESTING=1 xvfb-run -a cargo test --tests -- --test-threads=4
+      # CI-CORE C4: one invocation compiles the test harness once.
+      # Was: --lib then --tests (two full compiles of the same deps).
+      - name: Run tests (all targets)
+        run: AILERON_TESTING=1 xvfb-run -a cargo test --lib --tests -- --test-threads=4
 
       - name: Generate documentation
         # Two known fragilities, both diagnosed 2026-11-19/21:
@@ -89,11 +83,10 @@ jobs:
       - name: Security audit
         run: cargo audit
 
-      - name: Build release
-        run: cargo build --release
-
+      # CI-CORE C4: the standalone release build was redundant; the release
+      # test harness compiles the release artifacts it needs.
       - name: Run release-mode tests
-        run: AILERON_TESTING=1 xvfb-run -a cargo test --lib --release -- --test-threads=4
+        run: AILERON_TESTING=1 xvfb-run -a cargo test --lib --tests --release -- --test-threads=4
 
       - name: Run doc tests
         run: AILERON_TESTING=1 cargo test --doc
