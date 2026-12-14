@@ -21,90 +21,14 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  test:
-    name: Test
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            webkit2gtk-4.1-dev \
-            libgtk-3-dev \
-            libssl-dev \
-            libsqlite3-dev \
-            libvulkan-dev \
-            pkg-config \
-            clang \
-            xvfb
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable 2026-12-13
-
-      # CI-CORE C4: Swatinem/rust-cache keys on toolchain+lockfile+workflow
-      # and prunes old entries; the hand-rolled actions/cache key did not.
-      - name: Cache Cargo artifacts
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
-        with:
-          cache-targets: true
-
-      - name: Check compilation
-        run: cargo check
-
-      - name: Clippy (zero warnings)
-        run: cargo clippy --all-targets -- -D warnings
-
-      # CI-CORE C4: one invocation compiles the test harness once.
-      # Was: --lib then --tests (two full compiles of the same deps).
-      - name: Run tests (all targets)
-        run: AILERON_TESTING=1 xvfb-run -a cargo test --lib --tests -- --test-threads=4
-
-      - name: Generate documentation
-        # Two known fragilities, both diagnosed 2026-11-19/21:
-        # 1. The artifacts cache restores target/ including target/doc; a
-        #    doc dir built under a different feature/dep set makes cargo
-        #    doc fail on stale index entries. Cleaned before generating.
-        # 2. rustdoc HTML emit writes child pages before creating the
-        #    module dir for SOME emit orderings — reproduces on the 4-core
-        #    CI runner, never on the 32-core dev host (3/3 clean runs of
-        #    the identical command). Non-blocking until pinned upstream.
-        continue-on-error: true
-        run: rm -rf target/doc && cargo doc --no-deps --all-features
-
-      # Install audit/coverage tools as pre-built binaries via taiki-e/install-action.
-      # Compiling them from source with `cargo install ... --locked` broke on
-      # Rust 1.96 because the pinned `time` dependency hit E0282 type-inference
-      # errors. Pre-built binaries sidestep compiler-version drift entirely.
-      - name: Install cargo-audit and cargo-llvm-cov
-        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
-        with:
-          tool: cargo-audit,cargo-llvm-cov
-
-      - name: Security audit
-        run: cargo audit
-
-      # CI-CORE C4: the standalone release build was redundant; the release
-      # test harness compiles the release artifacts it needs.
-      - name: Run release-mode tests
-        run: AILERON_TESTING=1 xvfb-run -a cargo test --lib --tests --release -- --test-threads=4
-
-      - name: Run doc tests
-        run: AILERON_TESTING=1 cargo test --doc
-
-      - name: Generate code coverage
-        run: |
-          AILERON_TESTING=1 xvfb-run -a cargo llvm-cov --workspace --lcov --output-path lcov.info --exclude offscreen_render_test -- --test-threads=4
-
-      - name: Upload coverage report
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          files: lcov.info
-          fail_ci_if_error: false
-          verbose: true
+  gate:
+    # CI-CORE C1: the gate matrix from the shared kit, with this GUI
+    # app's system deps and display wrapper as declared inputs.
+    uses: WyattAu/engineering-standards/.github/workflows/rust-kit.yml@kit-v1
+    with:
+      extra-apt: "webkit2gtk-4.1-dev libgtk-3-dev libssl-dev libsqlite3-dev libvulkan-dev pkg-config clang"
+      xvfb: true
+      test-env: "AILERON_TESTING=1"
 
   build-macos:
     name: macOS build check
@@ -221,22 +145,6 @@ jobs:
 
       - name: Clippy on chrome crate (WASM, zero warnings)
         run: cargo clippy -p aileron-chrome --target wasm32-unknown-unknown -- -D warnings
-
-  fmt:
-    name: Rustfmt
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install Rust toolchain (rustfmt)
-        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable 2026-12-13
-        with:
-          components: rustfmt
-
-      - name: Check formatting
-        run: cargo fmt --all -- --check
 
   benchmark:
     name: Benchmark regression
