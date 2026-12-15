@@ -1,7 +1,3 @@
-# CI-CORE C1 exception (declared 2026-12-13, ADR-0032): GUI desktop app.
-# rust-kit cannot install webkit/gtk system deps or wrap tests in xvfb,
-# so the gate matrix stays bespoke here; revisit when the kit gains an
-# apt-packages/xvfb input.
 name: CI
 
 on:
