@@ -35,6 +35,7 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
 
       - name: Verify tag matches Cargo.toml version
         run: |
