@@ -147,6 +147,8 @@ jobs:
     needs: build-release
     runs-on: ubuntu-latest
     permissions:
+      attestations: write
+      id-token: write
       contents: write
     timeout-minutes: 10
     steps:
@@ -161,6 +163,11 @@ jobs:
       - name: Flatten artifacts for release
         run: find artifacts -type f -exec mv {} artifacts/ \;
 
+      - name: Attest artifact provenance (OMNI-CORE 11h/11j)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # estate canonical pin
+        with:
+          subject-path: |
+            artifacts/**
       - name: Create release
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
