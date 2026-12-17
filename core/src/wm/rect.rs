@@ -166,4 +166,64 @@ mod tests {
         let c = Rect::new(50.0, 50.0, 100.0, 100.0);
         assert!(!a.disjoint(&c));
     }
+
+    #[test]
+    fn test_contains_point_is_half_open() {
+        let r = Rect::new(10.0, 20.0, 100.0, 50.0);
+        // Interior points are contained.
+        assert!(r.contains_point(50.0, 40.0));
+        // Top-left corner is inclusive.
+        assert!(r.contains_point(10.0, 20.0));
+        // Bottom-right corner is exclusive: x + w and y + h are outside.
+        assert!(!r.contains_point(110.0, 70.0));
+        assert!(!r.contains_point(110.0, 40.0));
+        assert!(!r.contains_point(50.0, 70.0));
+        // Points outside on every side are rejected.
+        assert!(!r.contains_point(9.0, 40.0));
+        assert!(!r.contains_point(50.0, 19.0));
+    }
+
+    #[test]
+    fn test_adjacent_to_each_direction() {
+        let centre = Rect::new(100.0, 100.0, 100.0, 100.0);
+        let above = Rect::new(100.0, 0.0, 100.0, 100.0);
+        let below = Rect::new(100.0, 200.0, 100.0, 100.0);
+        let left = Rect::new(0.0, 100.0, 100.0, 100.0);
+        let right = Rect::new(200.0, 100.0, 100.0, 100.0);
+
+        assert!(centre.adjacent_to(&above, Direction::Up));
+        assert!(centre.adjacent_to(&below, Direction::Down));
+        assert!(centre.adjacent_to(&left, Direction::Left));
+        assert!(centre.adjacent_to(&right, Direction::Right));
+
+        // Adjacency is directional: the same neighbour is not adjacent in
+        // the opposite direction.
+        assert!(!centre.adjacent_to(&above, Direction::Down));
+        assert!(!centre.adjacent_to(&left, Direction::Right));
+    }
+
+    #[test]
+    fn test_adjacent_to_rejects_offset_and_gap() {
+        let centre = Rect::new(100.0, 100.0, 100.0, 100.0);
+        // Touches the top edge but is horizontally offset: no shared edge span.
+        let offset = Rect::new(250.0, 0.0, 100.0, 100.0);
+        assert!(!centre.adjacent_to(&offset, Direction::Up));
+        // Same column but separated by a 1px gap.
+        let gap = Rect::new(100.0, 0.0, 100.0, 99.0);
+        assert!(!centre.adjacent_to(&gap, Direction::Up));
+        // Overlapping rather than edge-sharing.
+        let overlap = Rect::new(100.0, 50.0, 100.0, 100.0);
+        assert!(!centre.adjacent_to(&overlap, Direction::Up));
+    }
+
+    #[test]
+    fn test_display_formats_as_integer_quad() {
+        let r = Rect::new(10.4, 20.6, 100.0, 50.0);
+        // Display rounds to zero decimal places, so 10.4 -> "10", 20.6 -> "21".
+        assert_eq!(r.to_string(), "[10, 21, 100, 50]");
+        assert_eq!(
+            Rect::new(0.0, 0.0, 1920.0, 1080.0).to_string(),
+            "[0, 0, 1920, 1080]"
+        );
+    }
 }
